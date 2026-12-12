@@ -24,7 +24,7 @@
 
 ![Edge 提示：若要使用此扩展，请打开开发人员模式](docs/developer-mode.png)
 
-> GitHub 用户请在仓库的 Releases 里下载 `wjx-voice-发行版-v1.0.2.zip`；仓库源码是开发版，带仿真页和测试。
+> GitHub 用户可直接下载 [`release/wjx-voice-发行版-v1.0.2.zip`](release/wjx-voice-发行版-v1.0.2.zip)；仓库源码是开发版，带仿真页和测试。
 
 ### 2.2 三种输入方式
 
