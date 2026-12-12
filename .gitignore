@@ -1,0 +1,11 @@
+# 测试产物
+tests/dom-result.txt
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+*.log
+
+# 依赖 / 构建产物（本项目零依赖）
+node_modules/
+dist/

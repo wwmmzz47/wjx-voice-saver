@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "问卷星语音录入助手",
+  "version": "1.0.2",
+  "description": "把纸质问卷答案用语音或键盘录进问卷星：报选项自动点选、填空听写、批量填同一选项、题号定位。",
+  "minimum_chrome_version": "114",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "显示 / 隐藏语音录入面板（Alt+Shift+W）",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "mock/survey.html",
+    "open_in_tab": true
+  },
+  "permissions": ["storage", "scripting", "activeTab"],
+  "host_permissions": [
+    "https://*.wjx.cn/*",
+    "https://*.wjx.top/*",
+    "https://*.wjx.com/*",
+    "https://*.sojump.com/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.wjx.cn/*",
+        "https://*.wjx.top/*",
+        "https://*.wjx.com/*",
+        "https://*.sojump.com/*",
+        "http://127.0.0.1/wjx-voice/*",
+        "http://localhost/wjx-voice/*"
+      ],
+      "js": [
+        "src/core/text.js",
+        "src/core/commands.js",
+        "src/core/asr.js",
+        "src/core/filler.js",
+        "src/content/dock.js",
+        "src/content/content.js"
+      ],
+      "css": ["src/content/content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "toggle-dock": {
+      "suggested_key": {
+        "default": "Alt+Shift+W"
+      },
+      "description": "显示 / 隐藏语音录入面板"
+    }
+  }
+}

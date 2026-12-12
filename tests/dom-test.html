@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>DOM 自动化自测</title>
+<style>
+  body{font:13px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;margin:12px}
+  iframe{width:900px;height:460px;border:1px solid #ddd}
+  #out{white-space:pre-wrap;font-family:Consolas,monospace;font-size:12px}
+  .pass{color:#059669}.fail{color:#c00;font-weight:700}
+</style>
+</head>
+<body>
+<div id="out">running…</div>
+<iframe id="fr" src="../mock/survey.html"></iframe>
+
+<script src="../src/core/text.js"></script>
+<script src="../src/core/commands.js"></script>
+<script src="../src/core/filler.js"></script>
+<script>
+(function () {
+  var results = [];
+  var failed = 0;
+  function ok(name, cond, extra) {
+    if (!cond) failed++;
+    results.push((cond ? 'PASS  ' : 'FAIL  ') + name + (cond ? '' : '   → ' + JSON.stringify(extra)));
+  }
+  function done() {
+    var head = '自测结果：' + (results.length - failed) + ' 通过 / ' + failed + ' 失败\n\n';
+    document.getElementById('out').textContent = head + results.join('\n');
+    try {
+      fetch('/wjx-voice/tests/dom-result.txt', { method: 'POST', body: head + results.join('\n') });
+    } catch (e) {}
+  }
+
+  var fr = document.getElementById('fr');
+  fr.addEventListener('load', function () { setTimeout(run, 150); });
+
+  async function run() {
+    try {
+      var win = fr.contentWindow;
+      var Filler = window.WJX.Filler;
+      var parse = window.WJX.commands.parse;
+      var helpers = window.WJX.fillerHelpers;
+      var settings = { autoAdvanceChoice: true, autoAdvanceText: false, textDelay: 3000 };
+      var f = new Filler(win, function () { return settings; }, function () {});
+      function ctxOf() {
+        var q = f.current();
+        return { type: q ? q.type : 'text', options: q ? q.options.map(function (o) { return { text: o.text }; }) : [] };
+      }
+      function clearTimers() { if (f._timer) { clearTimeout(f._timer); f._timer = null; } }
+
+      // ---------- 扫描与题号 ----------
+      var qs = f.scan();
+      ok('识别到 19 项', qs.length === 19, qs.length);
+      ok('第1项是“学号”填空', qs[0] && qs[0].type === 'text' && qs[0].title.indexOf('学号') >= 0, qs[0] && qs[0].title);
+      ok('学号没有题号', qs[0] && qs[0].number === null, qs[0] && qs[0].number);
+      ok('第2项题号=1', qs[1] && qs[1].number === 1, qs[1] && qs[1].number);
+      ok('第9项题号=8', qs[8] && qs[8].number === 8, qs[8] && qs[8].number);
+      ok('第10项题号=9 且是5点量表', qs[9] && qs[9].number === 9 && qs[9].options.length === 5, [qs[9] && qs[9].number, qs[9] && qs[9].options.length]);
+      ok('7点量表是7个选项', qs[13] && qs[13].number === 126 && qs[13].options.length === 7, [qs[13] && qs[13].number, qs[13] && qs[13].options.length]);
+      ok('最后一项题号=143 且是多行填空', qs[18] && qs[18].number === 143 && qs[18].type === 'textarea', [qs[18] && qs[18].number, qs[18] && qs[18].type]);
+      ok('选项文字去掉了序号', qs[1] && qs[1].options[0].text === '父亲', qs[1] && qs[1].options[0].text);
+
+      // ---------- 单选：念选项文字 ----------
+      f.gotoNumber(1);
+      var q1 = f.current();
+      await f.apply(parse('母亲', ctxOf()));
+      ok('说“母亲”选中第2项', q1.options[1].input.checked, q1.options.map(function (o) { return o.input.checked; }));
+      clearTimers();
+
+      // ---------- 单选：报数字（量表最常用） ----------
+      f.gotoNumber(9);
+      var q9 = f.current();
+      await f.apply(parse('5', ctxOf()));
+      ok('说“5”选中“完全符合”', q9.options[4].input.checked, q9.options.map(function (o) { return o.input.checked; }));
+      clearTimers();
+
+      // ---------- 连说两句不丢题 ----------
+      f.gotoNumber(9);
+      var ctx9 = ctxOf();
+      var p1 = f.apply(parse('3', ctx9));
+      var p2 = f.apply(parse('4', ctx9));
+      await p1;
+      await p2;
+      clearTimers();
+      ok('连说两句后停在第10题', f.current().number === 10, f.current().number);
+      ok('第9题留下“3”', f.questions[9].options[2].input.checked, f.questions[9].options.map(function (o) { return o.input.checked; }));
+      ok('第10题收到“4”', f.questions[10].options[3].input.checked, f.questions[10].options.map(function (o) { return o.input.checked; }));
+
+      // ---------- 跳到第126题 ----------
+      var g = f.gotoNumber(126);
+      ok('跳到第126题', g.ok && f.current().number === 126, [g.message, f.current().number]);
+
+      // ---------- 跳过 ----------
+      await f.apply({ kind: 'command', name: 'skip' });
+      clearTimers();
+      ok('说“跳过”到下一题', f.current().number === 127, f.current().number);
+
+      // ---------- 查漏 ----------
+      var chk = await f.apply({ kind: 'command', name: 'check' });
+      ok('“检查”报出未填数量', !chk.ok && /没填/.test(chk.message || ''), chk.message);
+
+      // ---------- 填空 ----------
+      f.gotoNumber(143);
+      var q143 = f.current();
+      await f.apply(parse('希望父母少管一点，多陪我一会儿', ctxOf()));
+      ok('开放题写进去', q143.input.value.indexOf('希望父母') === 0, q143.input.value);
+
+      // ---------- 学号：纯中文数字转阿拉伯 ----------
+      f.gotoNumber(1);
+      f.cursor = 0;
+      var q0 = f.current();
+      await f.apply(parse('二十三', ctxOf()));
+      ok('学号“二十三”写成 23', q0.input.value === '23', q0.input.value);
+
+      // ---------- 批量填充 ----------
+      var batchRes = await f.apply(parse('第9到12题全选4', { type: 'radio', options: [] }));
+      ok('批量填充 4 题', batchRes.ok && batchRes.batchCount === 4, batchRes && batchRes.message);
+      ok('第9题被改成第4项', f.questions[9].options[3].input.checked, f.questions[9].options.map(function (o) { return o.input.checked; }));
+      ok('第12题被改成第4项', f.questions[12].options[3].input.checked, f.questions[12].options.map(function (o) { return o.input.checked; }));
+      ok('批量后光标停在下一题（126）', f.current().number === 126, f.current().number);
+
+      // ---------- 批量一次撤销 ----------
+      await f.apply({ kind: 'command', name: 'undo' });
+      ok('一次撤销还原整段', !f.questions[12].options[3].input.checked, f.questions[12].options.map(function (o) { return o.input.checked; }));
+      ok('撤销后第9题回到原来的第3项', f.questions[9].options[2].input.checked, f.questions[9].options.map(function (o) { return o.input.checked; }));
+
+      // ---------- 提交按钮 ----------
+      var sub = helpers.findSubmitButton(win.document);
+      ok('找到提交按钮', !!sub && sub.id === 'ctlNext', sub && sub.id);
+      ok('单页问卷没有“下一页”', !helpers.findNextButton(win.document), helpers.findNextButton(win.document) && helpers.findNextButton(win.document).id);
+
+      // ---------- 进度 ----------
+      var st = f.state();
+      ok('进度统计出已填题数', st.answered >= 4, st.answered);
+    } catch (e) {
+      failed++;
+      results.push('FAIL  运行异常 → ' + (e && e.stack ? e.stack : e));
+    }
+    done();
+  }
+})();
+</script>
+</body>
+</html>

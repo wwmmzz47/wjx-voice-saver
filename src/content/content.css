@@ -1,0 +1,8 @@
+/* 只负责高亮当前题目；面板本身用 Shadow DOM，样式写在 dock.js 里 */
+.wjx-voice-current {
+  outline: 3px solid #2563eb !important;
+  outline-offset: 4px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.10) !important;
+  transition: box-shadow 0.15s ease;
+}

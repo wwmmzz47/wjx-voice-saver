@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>仿真问卷 · 问卷星语音录入助手测试页</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#f2f4f7; color:#222;
+         font:15px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .tip { background:#fff7ed; border-bottom:1px solid #fed7aa; color:#9a3412;
+         padding:8px 16px; font-size:12.5px; text-align:center; }
+  .paper { max-width:900px; margin:16px auto 170px; background:#fff; padding:30px 42px 40px;
+           box-shadow:0 1px 4px rgba(0,0,0,.07); }
+  h1 { font-size:22px; color:#1e6fd9; text-align:center; margin:0 0 18px; }
+  .intro { font-size:13.5px; line-height:1.9; color:#333; }
+  .field { padding:16px 0 6px; }
+  .field-label { font-size:15px; margin-bottom:8px; }
+  .req { color:#e33; margin-right:2px; }
+  .ui-controlgroup-controls { display:block; }
+  .ui-radio, .ui-checkbox { margin:2px 0; }
+  .ui-radio label, .ui-checkbox label { display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
+  input[type=text], textarea { width:100%; max-width:520px; padding:7px 9px; border:1px solid #cfd4da;
+         border-radius:3px; font:inherit; }
+  textarea { min-height:70px; }
+  .submitbar { text-align:center; margin-top:26px; }
+  .submitbutton { display:inline-block; padding:10px 40px; background:#3a8ee6; color:#fff;
+                  border-radius:4px; cursor:pointer; user-select:none; }
+  .done { text-align:center; padding:40px 0; color:#059669; font-size:18px; font-weight:600; }
+  .hidden { display:none !important; }
+  /* 扩展页面打开时没有 content.css，这里补上当前题目的高亮样式 */
+  .wjx-voice-current { outline: 3px solid #2563eb !important; outline-offset: 4px !important;
+    border-radius: 8px !important; box-shadow: 0 0 0 6px rgba(37,99,235,.10) !important; }
+</style>
+</head>
+<body>
+
+<div class="tip">
+  本地仿真页（不是真问卷星）：结构、题号、选项都照 <b>wjx.cn/vm/rQ8uVvg.aspx</b> 复刻，用来测试插件。
+</div>
+
+<div class="paper">
+  <h1>纸质版青少年学习与生活调查问卷</h1>
+  <div class="intro">
+    本问卷采用匿名方式，所有信息仅用于学术研究，并将严格保密。问卷答案没有对错之分，请根据自己的实际情况和真实感受放心作答。
+  </div>
+
+  <form id="surveyForm" onsubmit="return false;">
+    <div id="divQuestion"></div>
+    <div class="submitbar"><span class="submitbutton" id="ctlNext">提交</span></div>
+  </form>
+
+  <div id="done" class="done hidden">提交成功（仿真）· 刷新本页可再来一遍</div>
+</div>
+
+<script src="survey.js"></script>
+<script src="mock-boot.js"></script>
+</body>
+</html>
